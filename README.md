@@ -1,58 +1,82 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Klipo
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website untuk mengunduh video dari **TikTok, Instagram Reels, YouTube, dan YouTube Shorts** sebagai **MP4** atau hanya audionya sebagai **MP3**. Cukup tempel link, pilih format, lalu file langsung tersimpan.
 
-## About Laravel
+Dibuat dengan **Laravel 13**, **yt-dlp**, dan **ffmpeg**. Tampilan modern minimalis dengan tema gelap dan terang serta animasi ringan.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Tema gelap | Tema terang |
+|---|---|
+| ![Tema gelap](docs/tema-gelap.png) | ![Tema terang](docs/tema-terang.png) |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Tempel link (ada tombol *Tempel* dari clipboard), lalu pilih **MP4** atau **MP3**
+- Pratinjau video: thumbnail, judul, kreator, dan durasi
+- Deteksi platform otomatis, dan link yang tidak didukung ditolak dengan pesan yang jelas
+- Tema gelap dan terang, tersimpan di browser dan mengikuti pengaturan sistem
+- Batas 20 permintaan per menit per IP, serta batas durasi video
+- File sementara langsung dihapus setelah dikirim, plus pembersihan otomatis terjadwal
+- Responsif di HP, dan animasi mati otomatis untuk pengguna yang memilih *reduce motion*
 
-## Learning Laravel
+## Cara kerja
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+Browser ── POST /api/info ──▶ MediaController ──▶ YtDlpDownloader ──▶ yt-dlp --dump-single-json
+        ◀── judul, thumbnail ──┘
+Browser ── POST /api/download ──▶ yt-dlp (+ ffmpeg untuk MP3/merge) ──▶ file dikirim lalu dihapus
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+| Bagian | File |
+|---|---|
+| Logika unduh (yt-dlp) | `app/Services/YtDlpDownloader.php` |
+| Deteksi platform | `app/Services/Platform.php` |
+| Endpoint API | `app/Http/Controllers/MediaController.php` |
+| Validasi link | `app/Http/Requests/MediaRequest.php` |
+| Halaman | `resources/views/home.blade.php`, `resources/css/app.css`, `resources/js/app.js` |
+| Pengaturan | `config/klipo.php` |
+| Pembersihan file | perintah `klipo:cleanup` di `routes/console.php` |
 
-## Contributing
+## Menjalankan di laptop
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 1. Pasang kebutuhan
 
-## Code of Conduct
+| Program | Windows | macOS | Linux (Ubuntu) |
+|---|---|---|---|
+| PHP 8.3+ & Composer | [Laragon](https://laragon.org) atau [Herd](https://herd.laravel.com) | [Herd](https://herd.laravel.com) | `sudo apt install php8.3-cli php8.3-xml php8.3-curl php8.3-sqlite3 php8.3-mbstring composer` |
+| Node.js 20+ | [nodejs.org](https://nodejs.org) | `brew install node` | `sudo apt install nodejs npm` |
+| yt-dlp | `winget install yt-dlp` | `brew install yt-dlp` | `pip install -U yt-dlp` |
+| ffmpeg | `winget install Gyan.FFmpeg` | `brew install ffmpeg` | `sudo apt install ffmpeg` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Cek dengan `yt-dlp --version` dan `ffmpeg -version`. Kalau perintahnya tidak ditemukan, isi path lengkapnya di `.env` (`KLIPO_YTDLP_PATH`, `KLIPO_FFMPEG_PATH`).
 
-## Security Vulnerabilities
+### 2. Pasang proyek
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+git clone https://github.com/Yu0han/klipo.git
+cd klipo
+composer install
+npm install
+cp .env.example .env        # Windows PowerShell: copy .env.example .env
+php artisan key:generate
+php artisan migrate
+npm run build
+php artisan serve
+```
 
-## License
+Buka http://localhost:8000. Saat mengubah tampilan, jalankan `npm run dev` supaya halaman langsung diperbarui.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 3. Tes
+
+```bash
+php artisan test
+```
+
+## Tips
+
+- **Unduhan tiba-tiba gagal?** Platform sering mengubah sistemnya. Perbarui yt-dlp dengan `yt-dlp -U` (atau `pip install -U yt-dlp`).
+- **Di server**, jalankan scheduler supaya file lama terhapus: `* * * * * php /path/klipo/artisan schedule:run`.
+- Gunakan Klipo untuk konten milikmu sendiri atau yang sudah diizinkan pemiliknya, dan hormati aturan tiap platform.
+
+## Lisensi
+
+MIT
