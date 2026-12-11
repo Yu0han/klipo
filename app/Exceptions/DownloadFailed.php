@@ -50,6 +50,11 @@ class DownloadFailed extends RuntimeException
         $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', $output))));
         $errors = array_values(array_filter($lines, fn ($l) => str_starts_with($l, 'ERROR')));
 
-        return $errors ? end($errors) : (end($lines) ?: null);
+        if ($errors) {
+            return end($errors);
+        }
+
+        // Crash Python (traceback): tampilkan beberapa baris terakhir supaya penyebabnya terlihat.
+        return $lines ? implode("\n", array_slice($lines, -6)) : null;
     }
 }
