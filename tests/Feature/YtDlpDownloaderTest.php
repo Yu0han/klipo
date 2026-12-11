@@ -55,4 +55,15 @@ class YtDlpDownloaderTest extends TestCase
             ->assertStatus(422)
             ->assertJson(['detail' => "ERROR: [youtube] abc: Sign in to confirm you're not a bot"]);
     }
+
+    public function test_yt_dlp_gets_its_own_temp_folder(): void
+    {
+        Process::fake(['*' => Process::result(output: '{"title":"Halo","duration":10}')]);
+
+        (new YtDlpDownloader)->info('https://youtu.be/abc');
+
+        Process::assertRan(fn ($process) => isset($process->environment['TEMP'])
+            && is_dir($process->environment['TEMP'])
+            && in_array('--no-cache-dir', $process->command, true));
+    }
 }

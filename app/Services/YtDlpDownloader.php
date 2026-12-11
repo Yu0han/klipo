@@ -76,7 +76,7 @@ class YtDlpDownloader implements MediaDownloader
     private function run(array $command, int $timeout): ProcessResult
     {
         try {
-            return Process::timeout($timeout)->run($command);
+            return Process::timeout($timeout)->env(self::environment())->run($command);
         } catch (ProcessTimedOutException) {
             throw new DownloadFailed('Proses terlalu lama. Coba video yang lebih pendek.');
         } catch (Throwable $e) {
@@ -86,11 +86,27 @@ class YtDlpDownloader implements MediaDownloader
     }
 
     /**
+     * yt-dlp versi .exe (PyInstaller) butuh folder sementara. Di Windows, `php artisan serve`
+     * membuang variabel TEMP/TMP, jadi kita sediakan folder sendiri di storage.
+     *
+     * @return array<string, string>
+     */
+    public static function environment(): array
+    {
+        $temp = Storage::disk('local')->path(config('klipo.temp_dir').'/_runtime');
+        if (! is_dir($temp)) {
+            @mkdir($temp, 0775, true);
+        }
+
+        return ['TEMP' => $temp, 'TMP' => $temp, 'TMPDIR' => $temp];
+    }
+
+    /**
      * @return list<string>
      */
     private function baseCommand(): array
     {
-        $command = [config('klipo.yt_dlp_path'), '--no-playlist', '--no-warnings', '--restrict-filenames'];
+        $command = [config('klipo.yt_dlp_path'), '--no-playlist', '--no-warnings', '--restrict-filenames', '--no-cache-dir'];
 
         if ($ffmpeg = config('klipo.ffmpeg_path')) {
             array_push($command, '--ffmpeg-location', $ffmpeg);

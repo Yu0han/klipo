@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\YtDlpDownloader;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schedule;
@@ -11,6 +12,9 @@ Artisan::command('klipo:cleanup', function () {
     $removed = 0;
 
     foreach ($disk->directories(config('klipo.temp_dir')) as $dir) {
+        if (basename($dir) === '_runtime') {
+            continue;
+        }
         if (filemtime($disk->path($dir)) < $limit) {
             $disk->deleteDirectory($dir);
             $removed++;
@@ -37,7 +41,7 @@ Artisan::command('klipo:check', function () {
 
     foreach ($checks as $name => $command) {
         try {
-            $result = Process::timeout(20)->run($command);
+            $result = Process::timeout(20)->env(YtDlpDownloader::environment())->run($command);
             $version = strtok(trim($result->output()), "\n");
             $result->successful()
                 ? $this->info("✓ {$name}: {$version}")
