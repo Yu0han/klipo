@@ -71,6 +71,13 @@ Buka http://localhost:8000. Saat mengubah tampilan, jalankan `npm run dev` supay
 php artisan test
 ```
 
+## Kalau unduhan gagal
+
+1. Jalankan `php artisan klipo:check` untuk memastikan yt-dlp dan ffmpeg terbaca oleh Laravel.
+2. Pastikan `APP_DEBUG=true` di `.env`. Pesan asli dari yt-dlp akan muncul di bawah pesan error di halaman, dan juga tercatat di `storage/logs/laravel.log`.
+3. Perbarui yt-dlp: `yt-dlp -U` (atau `pip install -U yt-dlp`, atau `winget upgrade yt-dlp`).
+4. Coba langsung di terminal: `yt-dlp "LINK_VIDEO"`. Kalau di sini juga gagal, masalahnya ada di yt-dlp atau jaringan, bukan di Laravel.
+
 ## Tips
 
 - **Unduhan tiba-tiba gagal?** Platform sering mengubah sistemnya. Perbarui yt-dlp dengan `yt-dlp -U` (atau `pip install -U yt-dlp`).

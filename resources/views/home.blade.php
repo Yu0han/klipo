@@ -53,6 +53,7 @@
                     <button type="button" class="format" role="radio" aria-checked="false" data-format="mp3">Audio MP3</button>
                 </div>
                 <p class="error" data-error role="alert" hidden></p>
+                <code class="error-detail" data-error-detail hidden></code>
             </form>
         </section>
 

@@ -3,23 +3,27 @@
 namespace App\Services;
 
 use App\Exceptions\DownloadFailed;
+use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 class YtDlpDownloader implements MediaDownloader
 {
     public function info(string $url): array
     {
-        $result = Process::timeout(60)->run([
+        $result = $this->run([
             ...$this->baseCommand(),
             '--dump-single-json',
             '--skip-download',
             $url,
-        ]);
+        ], 60);
 
         if ($result->failed()) {
-            throw DownloadFailed::fromOutput($result->errorOutput());
+            throw DownloadFailed::fromOutput($result->errorOutput() ?: $result->output(), $result->exitCode());
         }
 
         $data = json_decode($result->output(), true) ?: [];
@@ -47,21 +51,38 @@ class YtDlpDownloader implements MediaDownloader
             ? ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
             : ['-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b', '--merge-output-format', 'mp4'];
 
-        $result = Process::timeout(config('klipo.timeout'))->run([
+        $result = $this->run([
             ...$this->baseCommand(),
             ...$formatArgs,
             '--match-filter', 'duration <= '.config('klipo.max_duration'),
             '-o', $dir.'/%(title).80B.%(ext)s',
             $url,
-        ]);
+        ], config('klipo.timeout'));
 
         $files = glob($dir.'/*.'.$format) ?: [];
 
         if ($result->failed() || $files === []) {
-            throw DownloadFailed::fromOutput($result->errorOutput());
+            throw DownloadFailed::fromOutput($result->errorOutput() ?: $result->output(), $result->exitCode());
         }
 
         return $files[0];
+    }
+
+    /**
+     * Jalankan yt-dlp. Kalau programnya tidak bisa dijalankan sama sekali, beri pesan yang jelas.
+     *
+     * @param  list<string>  $command
+     */
+    private function run(array $command, int $timeout): ProcessResult
+    {
+        try {
+            return Process::timeout($timeout)->run($command);
+        } catch (ProcessTimedOutException) {
+            throw new DownloadFailed('Proses terlalu lama. Coba video yang lebih pendek.');
+        } catch (Throwable $e) {
+            Log::warning('Klipo: yt-dlp tidak bisa dijalankan', ['error' => $e->getMessage()]);
+            throw DownloadFailed::missingYtDlp();
+        }
     }
 
     /**

@@ -33,9 +33,11 @@ $('[data-paste]').addEventListener('click', async () => {
 
 // ---------- Helper UI ----------
 const ui = {
-    error(message) {
+    error(message, detail) {
         $('[data-error]').textContent = message;
         $('[data-error]').hidden = !message;
+        $('[data-error-detail]').textContent = detail ?? '';
+        $('[data-error-detail]').hidden = !detail;
     },
     status(text, state) {
         $('[data-status]').textContent = text;
@@ -72,7 +74,9 @@ async function post(url, body) {
     if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         const firstError = data.errors ? Object.values(data.errors)[0][0] : null;
-        throw new Error(firstError ?? data.message ?? 'Terjadi kesalahan. Coba lagi.');
+        const error = new Error(firstError ?? data.message ?? 'Terjadi kesalahan. Coba lagi.');
+        error.detail = data.detail;
+        throw error;
     }
     return response;
 }
@@ -112,7 +116,7 @@ $('[data-form]').addEventListener('submit', async (event) => {
 
         ui.status('Selesai! File sudah tersimpan.', 'done');
     } catch (err) {
-        ui.error(err.message);
+        ui.error(err.message, err.detail);
         ui.status('Gagal', null);
     } finally {
         ui.busy(false);

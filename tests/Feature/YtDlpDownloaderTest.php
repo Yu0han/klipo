@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Exceptions\DownloadFailed;
+use App\Services\YtDlpDownloader;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+
+class YtDlpDownloaderTest extends TestCase
+{
+    private function expectFailure(string $stderr, string $expected, int $exitCode = 1): void
+    {
+        Process::fake(['*' => Process::result(errorOutput: $stderr, exitCode: $exitCode)]);
+
+        try {
+            (new YtDlpDownloader)->info('https://www.tiktok.com/@a/video/1');
+            $this->fail('Seharusnya gagal');
+        } catch (DownloadFailed $e) {
+            $this->assertStringContainsString($expected, $e->getMessage());
+        }
+    }
+
+    public function test_outdated_extractor_asks_to_update_yt_dlp(): void
+    {
+        $this->expectFailure('ERROR: [TikTok] 123: Unable to extract webpage video data; please report this issue', 'yt-dlp perlu diperbarui');
+    }
+
+    public function test_windows_missing_command_is_explained(): void
+    {
+        $this->expectFailure("'yt-dlp' is not recognized as an internal or external command", 'yt-dlp tidak ditemukan');
+    }
+
+    public function test_blocked_ip_is_explained(): void
+    {
+        $this->expectFailure('ERROR: [TikTok] 123: Your IP address is blocked from accessing this post', 'membatasi koneksi');
+    }
+
+    public function test_missing_binary_gives_clear_message(): void
+    {
+        config(['klipo.yt_dlp_path' => '/tidak/ada/yt-dlp']);
+
+        $this->expectException(DownloadFailed::class);
+        $this->expectExceptionMessage('yt-dlp tidak ditemukan');
+
+        (new YtDlpDownloader)->info('https://youtu.be/abc');
+    }
+
+    public function test_debug_mode_returns_the_raw_error_line(): void
+    {
+        config(['app.debug' => true]);
+        Process::fake(['*' => Process::result(errorOutput: "WARNING: x\nERROR: [youtube] abc: Sign in to confirm you're not a bot", exitCode: 1)]);
+
+        $this->postJson('/api/info', ['url' => 'https://youtu.be/abc'])
+            ->assertStatus(422)
+            ->assertJson(['detail' => "ERROR: [youtube] abc: Sign in to confirm you're not a bot"]);
+    }
+}

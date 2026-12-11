@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 
@@ -20,3 +21,35 @@ Artisan::command('klipo:cleanup', function () {
 })->purpose('Hapus file unduhan sementara yang sudah lama');
 
 Schedule::command('klipo:cleanup')->everyTenMinutes();
+
+Artisan::command('klipo:check', function () {
+    // KLIPO_FFMPEG_PATH boleh berisi folder atau file ffmpeg langsung.
+    $ffmpeg = config('klipo.ffmpeg_path') ?: 'ffmpeg';
+    if (is_dir($ffmpeg)) {
+        $ffmpeg = rtrim($ffmpeg, '\\/').DIRECTORY_SEPARATOR.'ffmpeg';
+    }
+
+    $checks = [
+        'yt-dlp' => [config('klipo.yt_dlp_path'), '--version'],
+        'ffmpeg' => [$ffmpeg, '-version'],
+    ];
+    $ok = true;
+
+    foreach ($checks as $name => $command) {
+        try {
+            $result = Process::timeout(20)->run($command);
+            $version = strtok(trim($result->output()), "\n");
+            $result->successful()
+                ? $this->info("✓ {$name}: {$version}")
+                : $this->error("✗ {$name} gagal dijalankan: ".trim($result->errorOutput()));
+            $ok = $ok && $result->successful();
+        } catch (Throwable $e) {
+            $this->error("✗ {$name} tidak ditemukan ({$command[0]}). Pasang dulu atau isi path-nya di .env.");
+            $ok = false;
+        }
+    }
+
+    $this->line($ok ? 'Semua siap. Coba unduh lagi.' : 'Perbaiki yang bertanda ✗, lalu jalankan perintah ini lagi.');
+
+    return $ok ? 0 : 1;
+})->purpose('Cek apakah yt-dlp dan ffmpeg siap dipakai');

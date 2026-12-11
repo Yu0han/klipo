@@ -19,13 +19,21 @@ class MediaController extends Controller
         try {
             $info = $this->downloader->info($request->string('url'));
         } catch (DownloadFailed $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return $this->failed($e);
         }
 
         return response()->json([
             ...$info,
             'platform_label' => Platform::label($info['platform']),
         ]);
+    }
+
+    private function failed(DownloadFailed $e): JsonResponse
+    {
+        return response()->json(array_filter([
+            'message' => $e->getMessage(),
+            'detail' => config('app.debug') ? $e->detail : null,
+        ]), 422);
     }
 
     public function download(MediaRequest $request): Response
@@ -35,7 +43,7 @@ class MediaController extends Controller
         try {
             $path = $this->downloader->download($request->string('url'), $format);
         } catch (DownloadFailed $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return $this->failed($e);
         }
 
         $name = Str::of(pathinfo($path, PATHINFO_FILENAME))->limit(80, '')->slug('_')->whenEmpty(fn () => Str::of('klipo'));
