@@ -98,7 +98,21 @@ class YtDlpDownloader implements MediaDownloader
             @mkdir($temp, 0775, true);
         }
 
-        return ['TEMP' => $temp, 'TMP' => $temp, 'TMPDIR' => $temp];
+        $env = ['TEMP' => $temp, 'TMP' => $temp, 'TMPDIR' => $temp];
+
+        // Tanpa SystemRoot, Python di Windows tidak bisa membuka koneksi jaringan (WinError 10106).
+        if (PHP_OS_FAMILY === 'Windows') {
+            $root = getenv('SystemRoot') ?: getenv('SYSTEMROOT') ?: getenv('windir') ?: 'C:\\Windows';
+            $env += [
+                'SystemRoot' => $root,
+                'windir' => $root,
+                'SystemDrive' => getenv('SystemDrive') ?: substr($root, 0, 2),
+                'ComSpec' => getenv('ComSpec') ?: $root.'\\System32\\cmd.exe',
+                'PATHEXT' => getenv('PATHEXT') ?: '.COM;.EXE;.BAT;.CMD',
+            ];
+        }
+
+        return $env;
     }
 
     /**
