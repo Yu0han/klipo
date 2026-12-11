@@ -24,7 +24,9 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: Sora, ui
 /* ---------- Header ---------- */
 .header { padding: 24px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: var(--fg); text-decoration: none; }
-.logo span { color: var(--acc-text); }
+.logo { display: inline-flex; align-items: center; gap: 10px; }
+.logo img { border-radius: 9px; }
+.logo .dot { color: var(--acc-text); }
 .header-actions { display: flex; align-items: center; gap: 20px; font-size: 15px; }
 .muted-link { color: var(--muted); text-decoration: none; }
 .muted-link:hover { color: var(--fg); }

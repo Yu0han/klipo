@@ -14,6 +14,10 @@
             document.documentElement.dataset.theme = saved ?? (prefersLight ? 'light' : 'dark');
         })();
     </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#D4FA4F">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,7 +26,7 @@
 <body>
 <div class="page">
     <header class="container header">
-        <a href="{{ route('home') }}" class="logo">klipo<span>.</span></a>
+        <a href="{{ route('home') }}" class="logo"><img src="/favicon.svg" alt="" width="32" height="32"><span>klipo<span class="dot">.</span></span></a>
         <div class="header-actions">
             <a href="#platform" class="muted-link">Platform</a>
             <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti tema">
