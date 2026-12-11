@@ -1,0 +1,16 @@
+# Blueprint Render: buat layanan Klipo dari repo ini (paket gratis).
+services:
+  - type: web
+    name: klipo
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        sync: false # isi manual: hasil `php artisan key:generate --show`
+      - key: APP_URL
+        sync: false # contoh: https://klipo.onrender.com
+      - key: APP_NAME
+        value: Klipo
+      - key: KLIPO_MAX_DURATION
+        value: "900"

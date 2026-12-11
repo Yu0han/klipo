@@ -72,6 +72,10 @@ Buka http://localhost:8000. Saat mengubah tampilan, jalankan `npm run dev` supay
 php artisan test
 ```
 
+## Online-kan
+
+Lihat [DEPLOY.md](DEPLOY.md) untuk memasang Klipo di Render (gratis) memakai Docker.
+
 ## Kalau unduhan gagal
 
 1. Jalankan `php artisan klipo:check` untuk memastikan yt-dlp dan ffmpeg terbaca oleh Laravel.
