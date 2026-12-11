@@ -20,6 +20,7 @@ class MediaRequest extends FormRequest
                 },
             ],
             'format' => ['sometimes', 'in:mp4,mp3'],
+            'resolution' => ['nullable', 'integer', 'between:144,4320'],
         ];
     }
 

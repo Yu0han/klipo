@@ -56,6 +56,32 @@ class YtDlpDownloaderTest extends TestCase
             ->assertJson(['detail' => "ERROR: [youtube] abc: Sign in to confirm you're not a bot"]);
     }
 
+    public function test_it_lists_available_resolutions(): void
+    {
+        $formats = [
+            ['height' => 1080, 'vcodec' => 'avc1'],
+            ['height' => 1072, 'vcodec' => 'vp9'],
+            ['height' => 720, 'vcodec' => 'avc1'],
+            ['height' => 360, 'vcodec' => 'avc1'],
+            ['height' => null, 'vcodec' => 'none'],
+            ['height' => 90, 'vcodec' => 'avc1'],
+        ];
+
+        $this->assertSame([1080, 720, 360], YtDlpDownloader::resolutions($formats));
+    }
+
+    public function test_download_asks_yt_dlp_for_the_chosen_resolution(): void
+    {
+        Process::fake(['*' => Process::result(exitCode: 1, errorOutput: 'ERROR: stop')]);
+
+        try {
+            (new YtDlpDownloader)->download('https://youtu.be/abc', 'mp4', 480);
+        } catch (DownloadFailed) {
+        }
+
+        Process::assertRan(fn ($process) => in_array('res:480,vcodec:h264,acodec:m4a', $process->command, true));
+    }
+
     public function test_yt_dlp_gets_its_own_temp_folder(): void
     {
         Process::fake(['*' => Process::result(output: '{"title":"Halo","duration":10}')]);

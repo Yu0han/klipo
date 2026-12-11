@@ -40,10 +40,50 @@ class YtDlpDownloader implements MediaDownloader
             'duration' => $duration,
             'thumbnail' => $data['thumbnail'] ?? null,
             'platform' => Platform::detect($url) ?? 'lainnya',
+            'resolutions' => self::resolutions($data['formats'] ?? []),
         ];
     }
 
-    public function download(string $url, string $format): string
+    /**
+     * Daftar resolusi (tinggi video) yang tersedia, dari besar ke kecil.
+     *
+     * @param  array<int, array<string, mixed>>  $formats
+     * @return list<int>
+     */
+    public static function resolutions(array $formats): array
+    {
+        $heights = [];
+
+        foreach ($formats as $format) {
+            $height = (int) ($format['height'] ?? 0);
+            $hasVideo = ($format['vcodec'] ?? 'none') !== 'none';
+
+            if ($hasVideo && $height >= 144 && $height <= 4320) {
+                $heights[] = self::normalizeHeight($height);
+            }
+        }
+
+        $heights = array_values(array_unique($heights));
+        rsort($heights);
+
+        return $heights;
+    }
+
+    /**
+     * Bulatkan ke resolusi standar (mis. 1072 jadi 1080) supaya pilihannya rapi.
+     */
+    private static function normalizeHeight(int $height): int
+    {
+        foreach ([4320, 2160, 1440, 1080, 720, 480, 360, 240, 144] as $standard) {
+            if ($height >= $standard * 0.95) {
+                return $standard;
+            }
+        }
+
+        return $height;
+    }
+
+    public function download(string $url, string $format, ?int $resolution = null): string
     {
         $dir = Storage::disk('local')->path(config('klipo.temp_dir').'/'.Str::uuid());
         @mkdir($dir, 0775, true);
@@ -51,7 +91,7 @@ class YtDlpDownloader implements MediaDownloader
         $formatArgs = $format === 'mp3'
             ? ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
             // Utamakan H.264 + AAC supaya bisa diputar di semua perangkat (AV1/VP9 sering tidak bisa).
-            : ['-f', 'bv*+ba/b', '-S', 'vcodec:h264,res:1080,acodec:m4a', '--merge-output-format', 'mp4'];
+            : ['-f', 'bv*+ba/b', '-S', 'res:'.($resolution ?? 1080).',vcodec:h264,acodec:m4a', '--merge-output-format', 'mp4'];
 
         $result = $this->run([
             ...$this->baseCommand(),

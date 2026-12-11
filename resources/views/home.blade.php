@@ -56,6 +56,10 @@
                     <button type="button" class="format is-active" role="radio" aria-checked="true" data-format="mp4">Video MP4</button>
                     <button type="button" class="format" role="radio" aria-checked="false" data-format="mp3">Audio MP3</button>
                 </div>
+                <div class="resolutions" data-resolutions hidden>
+                    <span class="res-label" id="res-label">Resolusi</span>
+                    <div class="res-list" role="radiogroup" aria-labelledby="res-label" data-res-list></div>
+                </div>
                 <p class="error" data-error role="alert" hidden></p>
                 <code class="error-detail" data-error-detail hidden></code>
             </form>

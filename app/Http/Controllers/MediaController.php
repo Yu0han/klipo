@@ -41,7 +41,8 @@ class MediaController extends Controller
         $format = $request->input('format', 'mp4');
 
         try {
-            $path = $this->downloader->download($request->string('url'), $format);
+            $resolution = $format === 'mp4' && $request->filled('resolution') ? $request->integer('resolution') : null;
+            $path = $this->downloader->download($request->string('url'), $format, $resolution);
         } catch (DownloadFailed $e) {
             return $this->failed($e);
         }

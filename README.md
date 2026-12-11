@@ -12,6 +12,7 @@ Dibuat dengan **Laravel 13**, **yt-dlp**, dan **ffmpeg**. Tampilan modern minima
 
 - Tempel link (ada tombol *Tempel* dari clipboard), lalu pilih **MP4** atau **MP3**
 - Pratinjau video: thumbnail, judul, kreator, dan durasi
+- Pilih resolusi video (4K, 1080p, 720p, dst.) sesuai yang tersedia, default maks 1080p
 - Deteksi platform otomatis, dan link yang tidak didukung ditolak dengan pesan yang jelas
 - Tema gelap dan terang, tersimpan di browser dan mengikuti pengaturan sistem
 - Batas 20 permintaan per menit per IP, serta batas durasi video

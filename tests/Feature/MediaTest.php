@@ -20,11 +20,15 @@ class MediaTest extends TestCase
                     throw new DownloadFailed($this->error);
                 }
 
-                return ['title' => 'Video lucu', 'uploader' => 'kreator', 'duration' => 58, 'thumbnail' => null, 'platform' => 'tiktok'];
+                return ['title' => 'Video lucu', 'uploader' => 'kreator', 'duration' => 58, 'thumbnail' => null, 'platform' => 'tiktok', 'resolutions' => [1080, 720]];
             }
 
-            public function download(string $url, string $format): string
+            public ?int $lastResolution = null;
+
+            public function download(string $url, string $format, ?int $resolution = null): string
             {
+                $this->lastResolution = $resolution;
+
                 return $this->file;
             }
         });
@@ -50,7 +54,7 @@ class MediaTest extends TestCase
 
         $this->postJson('/api/info', ['url' => 'https://www.tiktok.com/@kreator/video/123'])
             ->assertOk()
-            ->assertJson(['title' => 'Video lucu', 'platform_label' => 'TikTok', 'duration' => 58]);
+            ->assertJson(['title' => 'Video lucu', 'platform_label' => 'TikTok', 'duration' => 58, 'resolutions' => [1080, 720]]);
     }
 
     public function test_info_shows_friendly_error_when_download_fails(): void
@@ -73,6 +77,30 @@ class MediaTest extends TestCase
         $response->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
         $response->sendContent();
         $this->assertFileDoesNotExist($file);
+    }
+
+    public function test_download_passes_the_chosen_resolution(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'klipo').'.mp4';
+        file_put_contents($file, 'video');
+        $this->fakeDownloader($file);
+
+        $this->post('/api/download', ['url' => 'https://youtu.be/abc', 'format' => 'mp4', 'resolution' => 720])->assertOk();
+
+        $this->assertSame(720, $this->app->make(MediaDownloader::class)->lastResolution);
+    }
+
+    public function test_resolution_is_ignored_for_mp3_and_validated(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'klipo').'.mp3';
+        file_put_contents($file, 'audio');
+        $this->fakeDownloader($file);
+
+        $this->post('/api/download', ['url' => 'https://youtu.be/abc', 'format' => 'mp3', 'resolution' => 720])->assertOk();
+        $this->assertNull($this->app->make(MediaDownloader::class)->lastResolution);
+
+        $this->postJson('/api/download', ['url' => 'https://youtu.be/abc', 'resolution' => 99999])
+            ->assertJsonValidationErrors('resolution');
     }
 
     public function test_download_rejects_unknown_format(): void
