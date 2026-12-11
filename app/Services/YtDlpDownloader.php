@@ -93,13 +93,22 @@ class YtDlpDownloader implements MediaDownloader
             // Utamakan H.264 + AAC supaya bisa diputar di semua perangkat (AV1/VP9 sering tidak bisa).
             : ['-f', 'bv*+ba/b', '-S', 'res:'.($resolution ?? 1080).',vcodec:h264,acodec:m4a', '--merge-output-format', 'mp4'];
 
-        $result = $this->run([
+        $command = [
             ...$this->baseCommand(),
             ...$formatArgs,
+            '--retries', '3', '--fragment-retries', '3',
             '--match-filter', 'duration <= '.config('klipo.max_duration'),
             '-o', $dir.'/%(title).80B.%(ext)s',
             $url,
-        ], config('klipo.timeout'));
+        ];
+
+        $result = $this->run($command, config('klipo.timeout'));
+
+        // YouTube kadang menolak sementara (HTTP 403). Biasanya berhasil kalau dicoba sekali lagi.
+        if ($result->failed() && str_contains($result->errorOutput(), 'HTTP Error 403')) {
+            sleep(1);
+            $result = $this->run($command, config('klipo.timeout'));
+        }
 
         $files = glob($dir.'/*.'.$format) ?: [];
 

@@ -82,6 +82,22 @@ class YtDlpDownloaderTest extends TestCase
         Process::assertRan(fn ($process) => in_array('res:480,vcodec:h264,acodec:m4a', $process->command, true));
     }
 
+    public function test_download_retries_once_after_http_403(): void
+    {
+        Process::fake(['*' => Process::sequence()
+            ->push(Process::result(errorOutput: 'ERROR: unable to download video data: HTTP Error 403: Forbidden', exitCode: 1))
+            ->push(Process::result(errorOutput: 'ERROR: unable to download video data: HTTP Error 403: Forbidden', exitCode: 1))]);
+
+        try {
+            (new YtDlpDownloader)->download('https://youtu.be/abc', 'mp3');
+            $this->fail('Seharusnya gagal');
+        } catch (DownloadFailed $e) {
+            $this->assertStringContainsString('Coba sekali lagi', $e->getMessage());
+        }
+
+        Process::assertRanTimes(fn () => true, 2);
+    }
+
     public function test_yt_dlp_gets_its_own_temp_folder(): void
     {
         Process::fake(['*' => Process::result(output: '{"title":"Halo","duration":10}')]);

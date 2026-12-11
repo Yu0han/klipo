@@ -29,7 +29,8 @@ class DownloadFailed extends RuntimeException
             str_contains($lower, 'private video'), str_contains($lower, 'login required'), str_contains($lower, 'sign in'), str_contains($lower, 'log in') => 'Video ini privat atau butuh login, jadi tidak bisa diunduh.',
             str_contains($lower, 'unsupported url') => 'Link ini tidak dikenali. Pastikan itu link video, bukan link profil.',
             str_contains($lower, 'ip address is blocked'), str_contains($lower, 'http error 429') => 'Platform sedang membatasi koneksi dari jaringanmu. Coba lagi nanti atau pakai jaringan lain.',
-            str_contains($lower, 'unable to extract'), str_contains($lower, 'http error 403'), str_contains($lower, 'please report this issue') => 'yt-dlp perlu diperbarui. Jalankan `yt-dlp -U` (atau `pip install -U yt-dlp`) lalu coba lagi.',
+            str_contains($lower, 'http error 403') => 'Platform sedang menolak unduhan sementara. Coba sekali lagi. Kalau terus gagal, perbarui yt-dlp dengan `pip install -U yt-dlp`.',
+            str_contains($lower, 'unable to extract'), str_contains($lower, 'please report this issue') => 'yt-dlp perlu diperbarui. Jalankan `yt-dlp -U` (atau `pip install -U yt-dlp`) lalu coba lagi.',
             str_contains($lower, 'not available'), str_contains($lower, 'removed'), str_contains($lower, 'http error 404') => 'Video tidak tersedia atau sudah dihapus.',
             default => 'Gagal memproses video. Coba lagi sebentar lagi.',
         };
