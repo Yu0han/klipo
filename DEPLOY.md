@@ -1,4 +1,26 @@
-# Deploy Klipo ke Render (gratis)
+# Online-kan Klipo
+
+Ada dua cara:
+
+- **Cloudflare Tunnel dari laptop (gratis, tanpa kartu).** Klipo berjalan di laptop tapi bisa dibuka siapa saja lewat alamat `https://....trycloudflare.com`. YouTube tetap lancar karena memakai internet rumah. Situs hanya online selama laptop dan server menyala.
+- **Render dengan Docker.** Online 24 jam, tapi Render bisa meminta kartu kredit meski memilih paket Free.
+
+## Cara 1: Cloudflare Tunnel (Windows)
+
+1. Pasang cloudflared (sekali saja), lalu tutup dan buka lagi terminal:
+   ```
+   winget install Cloudflare.cloudflared
+   ```
+2. Pastikan Klipo sudah siap: `npm run build` dan `php artisan klipo:check` menunjukkan semua ✓.
+3. Klik dua kali **`online.bat`** di folder proyek (atau jalankan `online.bat` dari terminal).
+4. Tunggu sampai muncul alamat seperti `https://kata-acak-kata.trycloudflare.com`. Itulah alamat publik Klipo.
+5. Untuk berhenti, tutup kedua jendela (Klipo Server dan Klipo Online).
+
+Catatan:
+- Alamatnya berubah setiap kali `online.bat` dijalankan. Untuk alamat tetap, butuh akun Cloudflare dan domain sendiri.
+- Matikan mode tidur laptop selama demo.
+
+# Cara 2: Deploy ke Render (Docker)
 
 Klipo dikemas dengan Docker (`Dockerfile`), lengkap dengan PHP, Apache, yt-dlp, ffmpeg, dan deno.
 Image ini bisa dipakai di hosting Docker mana pun; panduan ini memakai paket gratis Render.

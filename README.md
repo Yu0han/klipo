@@ -74,7 +74,7 @@ php artisan test
 
 ## Online-kan
 
-Lihat [DEPLOY.md](DEPLOY.md) untuk memasang Klipo di Render (gratis) memakai Docker.
+Cara tercepat: jalankan `online.bat` (Cloudflare Tunnel, gratis tanpa kartu). Panduan lengkap, termasuk deploy Docker ke Render, ada di [DEPLOY.md](DEPLOY.md).
 
 ## Kalau unduhan gagal
 
