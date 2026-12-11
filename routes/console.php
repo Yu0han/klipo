@@ -27,11 +27,9 @@ Artisan::command('klipo:cleanup', function () {
 Schedule::command('klipo:cleanup')->everyTenMinutes();
 
 Artisan::command('klipo:check', function () {
-    // KLIPO_FFMPEG_PATH boleh berisi folder atau file ffmpeg langsung.
-    $ffmpeg = config('klipo.ffmpeg_path') ?: 'ffmpeg';
-    if (is_dir($ffmpeg)) {
-        $ffmpeg = rtrim($ffmpeg, '\\/').DIRECTORY_SEPARATOR.'ffmpeg';
-    }
+    // Pakai lokasi yang sama dengan yang diberikan ke yt-dlp.
+    $ffmpegDir = YtDlpDownloader::ffmpegLocation();
+    $ffmpeg = $ffmpegDir && is_dir($ffmpegDir) ? rtrim($ffmpegDir, '\\/').DIRECTORY_SEPARATOR.'ffmpeg' : ($ffmpegDir ?: 'ffmpeg');
 
     $checks = [
         'yt-dlp' => [config('klipo.yt_dlp_path'), '--version'],
@@ -53,6 +51,7 @@ Artisan::command('klipo:check', function () {
         }
     }
 
+    $this->line('  Lokasi ffmpeg untuk yt-dlp: '.($ffmpegDir ?? '(tidak ditemukan)'));
     $this->line($ok ? 'Semua siap. Coba unduh lagi.' : 'Perbaiki yang bertanda ✗, lalu jalankan perintah ini lagi.');
 
     return $ok ? 0 : 1;

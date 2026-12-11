@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\ExecutableFinder;
 use Throwable;
 
 class YtDlpDownloader implements MediaDownloader
@@ -49,7 +50,8 @@ class YtDlpDownloader implements MediaDownloader
 
         $formatArgs = $format === 'mp3'
             ? ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
-            : ['-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b', '--merge-output-format', 'mp4'];
+            // Utamakan H.264 + AAC supaya bisa diputar di semua perangkat (AV1/VP9 sering tidak bisa).
+            : ['-f', 'bv*+ba/b', '-S', 'vcodec:h264,res:1080,acodec:m4a', '--merge-output-format', 'mp4'];
 
         $result = $this->run([
             ...$this->baseCommand(),
@@ -116,13 +118,33 @@ class YtDlpDownloader implements MediaDownloader
     }
 
     /**
+     * Lokasi ffmpeg untuk yt-dlp: dari .env, atau dicari otomatis di PATH. Shortcut (misalnya
+     * dari winget) diikuti ke file aslinya, karena yt-dlp kadang tidak mengenali shortcut.
+     */
+    public static function ffmpegLocation(): ?string
+    {
+        if ($configured = config('klipo.ffmpeg_path')) {
+            return $configured;
+        }
+
+        $found = (new ExecutableFinder)->find('ffmpeg');
+        if (! $found) {
+            return null;
+        }
+
+        $real = realpath($found) ?: $found;
+
+        return dirname($real);
+    }
+
+    /**
      * @return list<string>
      */
     private function baseCommand(): array
     {
         $command = [config('klipo.yt_dlp_path'), '--no-playlist', '--no-warnings', '--restrict-filenames', '--no-cache-dir'];
 
-        if ($ffmpeg = config('klipo.ffmpeg_path')) {
+        if ($ffmpeg = self::ffmpegLocation()) {
             array_push($command, '--ffmpeg-location', $ffmpeg);
         }
 
