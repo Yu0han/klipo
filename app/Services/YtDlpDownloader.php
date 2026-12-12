@@ -176,7 +176,7 @@ class YtDlpDownloader implements MediaDownloader
             return $configured;
         }
 
-        $found = (new ExecutableFinder)->find('ffmpeg');
+        $found = (new ExecutableFinder)->find('ffmpeg') ?? self::findFfmpegOnWindows();
         if (! $found) {
             return null;
         }
@@ -184,6 +184,39 @@ class YtDlpDownloader implements MediaDownloader
         $real = realpath($found) ?: $found;
 
         return dirname($real);
+    }
+
+    /**
+     * Kalau ffmpeg tidak ada di PATH (sering terjadi di Windows setelah PATH berubah),
+     * cari di lokasi pemasangan yang umum: winget, scoop, chocolatey, C:\ffmpeg, C:\tools.
+     */
+    private static function findFfmpegOnWindows(): ?string
+    {
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return null;
+        }
+
+        $home = getenv('USERPROFILE') ?: (getenv('HOMEDRIVE').getenv('HOMEPATH'));
+        $local = getenv('LOCALAPPDATA') ?: ($home ? $home.'\\AppData\\Local' : null);
+
+        $patterns = array_filter([
+            $local ? $local.'\\Microsoft\\WinGet\\Links\\ffmpeg.exe' : null,
+            $local ? $local.'\\Microsoft\\WinGet\\Packages\\*FFmpeg*\\*\\bin\\ffmpeg.exe' : null,
+            $home ? $home.'\\scoop\\shims\\ffmpeg.exe' : null,
+            'C:\\ProgramData\\chocolatey\\bin\\ffmpeg.exe',
+            'C:\\ffmpeg\\bin\\ffmpeg.exe',
+            'C:\\tools\\ffmpeg\\bin\\ffmpeg.exe',
+            'C:\\tools\\ffmpeg*\\bin\\ffmpeg.exe',
+            'C:\\laragon\\bin\\ffmpeg*\\bin\\ffmpeg.exe',
+        ]);
+
+        foreach ($patterns as $pattern) {
+            if ($matches = glob($pattern)) {
+                return $matches[0];
+            }
+        }
+
+        return null;
     }
 
     /**
